@@ -2,12 +2,21 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24시간 주식 거래시간 시계 (KST)</title>
   <meta name="description" content="국내(KRX·NXT) · 미국(23/5) 주식 실시간 24시간 거래시간 원형 시계" />
+  <meta id="meta-theme-color" name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="거래시간 시계" />
   <meta property="og:title" content="24시간 주식 거래시간 시계 (KST)" />
   <meta property="og:description" content="국내(KRX·NXT) · 미국(23/5) 실시간 거래시간을 한눈에 보는 24시간 원형 시계" />
+  <meta property="og:image" content="https://jaegeonso.github.io/trading-clock/icon-512.png" />
   <meta property="og:type" content="website" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -65,7 +74,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -165,6 +174,37 @@
       padding: 0;
     }
 
+    .install-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      font-size: 12.5px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .install-banner.show {
+      display: flex;
+    }
+
+    .install-btn {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
     .live-bar {
       margin-top: 12px;
       padding: 9px 12px;
@@ -205,7 +245,10 @@
     }
 
     @media (max-width: 660px) {
-      body { padding: 10px; align-items: flex-start; }
+      body {
+        padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+        align-items: flex-start;
+      }
       .card { padding: 16px; border-radius: 14px; }
       .main { grid-template-columns: 1fr; gap: 14px; }
     }
@@ -373,6 +416,18 @@
         <button id="btn-theme" type="button" class="theme-btn" title="라이트/다크 테마 전환" aria-label="테마 전환">🌓</button>
       </div>
     </header>
+
+    <!-- PWA 앱 설치 배너 (크롬 설치 가능 시 자동 표시) -->
+    <div id="install-banner" class="install-banner">
+      <span>홈 화면에 추가해서 앱처럼 바로 열어보세요.</span>
+      <button id="btn-install" type="button" class="install-btn">📲 앱으로 설치</button>
+    </div>
+
+    <!-- 카카오톡 인앱 브라우저 안내 배너 -->
+    <div id="kakao-banner" class="install-banner">
+      <span>앱 설치는 Chrome에서 열면 바로 가능합니다.</span>
+      <a id="btn-open-chrome" class="install-btn" href="intent://jaegeonso.github.io/trading-clock/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fjaegeonso.github.io%2Ftrading-clock%2F;end">Chrome으로 열기</a>
+    </div>
 
     <div id="live-bar" class="live-bar">
       <span class="live-dot"></span>
@@ -663,22 +718,77 @@
     document.getElementById("btn-summer").addEventListener("click", () => { isSummer = true; render(); });
     document.getElementById("clock").addEventListener("click", () => { activeId = null; applyHighlight(getSessions(isSummer)); });
 
-    // Light / Dark theme toggle
+    // Light / Dark theme toggle (persisted)
     const themeBtn = document.getElementById("btn-theme");
+    const themeMeta = document.getElementById("meta-theme-color");
+    try {
+      const saved = localStorage.getItem("trading-clock-theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch (_) {}
+
     function currentIsDark() {
       const attr = document.documentElement.getAttribute("data-theme");
       if (attr) return attr === "dark";
       return window.matchMedia("(prefers-color-scheme: dark)").matches;
     }
-    function syncThemeIcon() {
-      themeBtn.textContent = currentIsDark() ? "☀️" : "🌙";
+
+    function syncTheme() {
+      const dark = currentIsDark();
+      themeBtn.textContent = dark ? "☀️" : "🌙";
+      themeMeta.setAttribute("content", dark ? "#0b1120" : "#f8fafc");
     }
+
     themeBtn.addEventListener("click", () => {
-      document.documentElement.setAttribute("data-theme", currentIsDark() ? "light" : "dark");
-      syncThemeIcon();
+      const next = currentIsDark() ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("trading-clock-theme", next); } catch (_) {}
+      syncTheme();
     });
 
-    syncThemeIcon();
+    // PWA Service Worker & Galaxy Install Prompt
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isKakao = /KAKAOTALK/i.test(navigator.userAgent);
+    const installBanner = document.getElementById("install-banner");
+    const installBtn = document.getElementById("btn-install");
+    const kakaoBanner = document.getElementById("kakao-banner");
+    let deferredPrompt = null;
+
+    if (!isStandalone && isAndroid && isKakao) {
+      kakaoBanner.classList.add("show");
+    }
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) {
+        kakaoBanner.classList.remove("show");
+        installBanner.classList.add("show");
+      }
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (_) {}
+      deferredPrompt = null;
+      installBanner.classList.remove("show");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      installBanner.classList.remove("show");
+    });
+
+    syncTheme();
     renderTicks();
     render();
     updateClockLive();

@@ -1,0 +1,32 @@
+{
+  "id": "/trading-clock/",
+  "name": "24시간 주식 거래시간 시계 (KST)",
+  "short_name": "거래시간 시계",
+  "description": "국내(KRX·NXT) · 미국(23/5) 주식 실시간 24시간 거래시간 원형 시계",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
