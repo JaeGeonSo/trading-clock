@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>24시간 주식 거래시간 시계 (KST)</title>
+  <meta name="description" content="국내(KRX·NXT) · 미국(23/5) 주식 실시간 24시간 거래시간 원형 시계" />
+  <meta property="og:title" content="24시간 주식 거래시간 시계 (KST)" />
+  <meta property="og:description" content="국내(KRX·NXT) · 미국(23/5) 실시간 거래시간을 한눈에 보는 24시간 원형 시계" />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-fg: #ffffff;
+      --live: #16a34a;
+      --live-bg: rgba(22, 163, 74, 0.1);
+      --track: #e2e8f0;
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --subtle: #1e293b;
+        --border: #263244;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-fg: #ffffff;
+        --live: #22c55e;
+        --live-bg: rgba(34, 197, 94, 0.12);
+        --track: #263244;
+        --shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --subtle: #1e293b;
+      --border: #263244;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-fg: #ffffff;
+      --live: #22c55e;
+      --live-bg: rgba(34, 197, 94, 0.12);
+      --track: #263244;
+      --shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 20px 22px 18px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .clock-badge {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg-toggle {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+
+    .theme-btn {
+      width: 32px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .live-bar {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.45;
+    }
+
+    .live-bar.is-open {
+      background: var(--live-bg);
+      border-color: rgba(34, 197, 94, 0.28);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--muted);
+    }
+
+    .live-bar.is-open .live-dot {
+      background: var(--live);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: minmax(260px, 320px) 1fr;
+      gap: 20px;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 660px) {
+      body { padding: 10px; align-items: flex-start; }
+      .card { padding: 16px; border-radius: 14px; }
+      .main { grid-template-columns: 1fr; gap: 14px; }
+    }
+
+    .clock-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    svg#clock {
+      width: 100%;
+      max-width: 315px;
+      height: auto;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .arc-seg {
+      cursor: pointer;
+      transition: opacity 140ms ease, filter 140ms ease;
+    }
+
+    .arc-seg:hover,
+    .arc-seg.active {
+      filter: brightness(1.08);
+    }
+
+    .arc-seg.dimmed {
+      opacity: 0.3;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+    }
+
+    .section-head strong {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-head span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .divider {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .legend-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .legend-row:hover,
+    .legend-row.active {
+      background: var(--subtle);
+      border-color: var(--accent);
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .legend-time {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .detail-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      min-height: 44px;
+    }
+
+    .detail-title {
+      color: var(--text);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .detail-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <div class="title-group">
+        <h1>24시간 거래시간 시계 (KST)</h1>
+        <span id="now-badge" class="clock-badge">--:--:-- KST</span>
+      </div>
+      <div class="controls">
+        <div class="seg-toggle" role="group" aria-label="서머타임 전환">
+          <button id="btn-winter" type="button" class="seg-btn">표준시 (겨울)</button>
+          <button id="btn-summer" type="button" class="seg-btn">서머타임 (여름)</button>
+        </div>
+        <button id="btn-theme" type="button" class="theme-btn" title="라이트/다크 테마 전환" aria-label="테마 전환">🌓</button>
+      </div>
+    </header>
+
+    <div id="live-bar" class="live-bar">
+      <span class="live-dot"></span>
+      <span id="live-text">현재 시장 상태를 확인 중...</span>
+    </div>
+
+    <section class="main">
+      <div class="clock-wrap">
+        <svg id="clock" viewBox="0 0 340 340" role="img" aria-label="국내 및 미국 주식 24시간 거래시간 원형 차트">
+          <circle cx="170" cy="170" r="115" fill="none" stroke="var(--track)" stroke-width="28" opacity="0.55"></circle>
+          <circle cx="170" cy="170" r="78" fill="none" stroke="var(--track)" stroke-width="24" opacity="0.55"></circle>
+          <g id="arcs-layer"></g>
+          <g id="ticks-layer"></g>
+          <g id="now-layer"></g>
+          <circle cx="170" cy="170" r="58" fill="var(--subtle)" stroke="var(--border)" stroke-width="1"></circle>
+          <text id="c-group" x="170" y="152" text-anchor="middle" font-size="11.5" fill="var(--muted)">외: 미국 · 내: 국내</text>
+          <text id="c-title" x="170" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">24H KST</text>
+          <text id="c-sub" x="170" y="191" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent)">표준시 (겨울)</text>
+        </svg>
+      </div>
+
+      <div class="panel">
+        <div>
+          <div class="section-head">
+            <strong>바깥 링 · 미국 주식 (23/5)</strong>
+            <span id="dst-period">11월~3월</span>
+          </div>
+          <div id="legend-us" class="legend-list"></div>
+        </div>
+
+        <div class="divider">
+          <div class="section-head">
+            <strong>안쪽 링 · 국내 주식 (KRX · NXT)</strong>
+            <span>연중 동일</span>
+          </div>
+          <div id="legend-kr" class="legend-list"></div>
+        </div>
+
+        <div id="detail-box" class="detail-box">
+          시계 구간이나 항목을 누르거나 마우스를 올리면 세부 특징을 볼 수 있습니다.
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>한국시간(KST) 기준 · KRX/NXT · 미국 23/5 체제 반영</span>
+      <span>증권사별 주문 가능 시간 일부 상이</span>
+    </footer>
+  </main>
+
+  <script>
+    const CX = 170, CY = 170;
+    const US_OUT = 129, US_IN = 101;
+    const KR_OUT = 90, KR_IN = 66;
+
+    function isUSDSTNow() {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        timeZoneName: "short"
+      }).formatToParts(new Date());
+      const tz = (parts.find(p => p.type === "timeZoneName") || {}).value || "";
+      return tz.includes("EDT");
+    }
+
+    function getTimeInfo() {
+      const now = new Date();
+      const kstParts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Seoul",
+        weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).formatToParts(now);
+      const etParts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(now);
+
+      const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const kstDay = dayMap[kstParts.find(p => p.type === "weekday").value];
+      const hh = Number(kstParts.find(p => p.type === "hour").value) % 24;
+      const mm = Number(kstParts.find(p => p.type === "minute").value);
+      const ss = Number(kstParts.find(p => p.type === "second").value);
+      const etDay = dayMap[etParts.find(p => p.type === "weekday").value];
+      const etH = Number(etParts.find(p => p.type === "hour").value) % 24;
+
+      const krOpenDay = kstDay >= 1 && kstDay <= 5;
+      const usOpenNow = !(etDay === 6 || (etDay === 0 && etH < 21) || (etDay === 5 && etH >= 20));
+
+      return { hh, mm, ss, decH: hh + mm / 60 + ss / 3600, krOpenDay, usOpenNow };
+    }
+
+    function getSessions(summer) {
+      const shift = summer ? -1 : 0;
+      const fmt = h => {
+        const n = ((h % 24) + 24) % 24;
+        const hh = Math.floor(n);
+        const mm = Math.round((n - hh) * 60);
+        return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+      };
+      const us = [
+        { id: "us-reg", ring: "us", group: "미국 주식", name: "정규장 (본장)", start: 23.5 + shift, end: 30 + shift, time: `${fmt(23.5 + shift)} ~ 익일 ${fmt(6 + shift)}`, dur: "6시간 30분", color: "#3b82f6", note: "거래량·유동성이 가장 풍부한 핵심 시간대. 별도 상·하한가 없음." },
+        { id: "us-aft", ring: "us", group: "미국 주식", name: "애프터마켓", start: 6 + shift, end: 10 + shift, time: `${fmt(6 + shift)} ~ ${fmt(10 + shift)}`, dur: "4시간", color: "#a855f7", note: "정규장 마감 후 빅테크 실적 발표 등이 즉각 반영되는 시간대." },
+        { id: "us-brk", ring: "us", group: "미국 주식", name: "시스템 점검 (휴장)", start: 10 + shift, end: 11 + shift, time: `${fmt(10 + shift)} ~ ${fmt(11 + shift)}`, dur: "1시간", color: "#94a3b8", note: "23/5 체제의 일일 정산·점검 구간 (거래 중단)." },
+        { id: "us-day", ring: "us", group: "미국 주식", name: "데이마켓 (주간)", start: 11 + shift, end: 18 + shift, time: `${fmt(11 + shift)} ~ ${fmt(18 + shift)}`, dur: "7시간", color: "#14b8a6", note: "미국 현지 야간 세션. 호가가 얇아 ±20% 가격 제한 적용, 지정가 주문 권장 (나스닥 5분 조기 마감)." },
+        { id: "us-pre", ring: "us", group: "미국 주식", name: "프리마켓 (장전)", start: 18 + shift, end: 23.5 + shift, time: `${fmt(18 + shift)} ~ ${fmt(23.5 + shift)}`, dur: "5시간 30분", color: "#f59e0b", note: "미국 경제지표(CPI·고용 등) 및 기업 장전 실적 발표가 집중되는 본장 워밍업 구간." }
+      ];
+      const kr = [
+        { id: "kr-pre", ring: "kr", group: "국내 주식", name: "프리마켓 (NXT)", start: 8, end: 8 + 50 / 60, time: "08:00 ~ 08:50", dur: "50분", color: "#ec4899", note: "대체거래소 넥스트레이드(NXT) 장전 실시간 접속매매 (지정 종목 대상)." },
+        { id: "kr-reg", ring: "kr", group: "국내 주식", name: "정규장 (KRX·NXT)", start: 9, end: 15.5, time: "09:00 ~ 15:30", dur: "6시간 30분", color: "#22c55e", note: "코스피·코스닥·ETF/ETN 본장. NXT 메인마켓(09:00:30~15:20) 동시 운영." },
+        { id: "kr-aft", ring: "kr", group: "국내 주식", name: "애프터마켓 (KRX·NXT)", start: 15 + 40 / 60, end: 20, time: "15:40 ~ 20:00", dur: "4시간 20분", color: "#f97316", note: "NXT 15:40~20:00, KRX 16:00~20:00 실시간 접속매매 (ETF·ETN은 KRX 애프터 제외)." }
+      ];
+      return { us, kr, all: [...us, ...kr] };
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    function polar(r, h) {
+      const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
+      return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+    }
+
+    function donutArc(rOut, rIn, sH, eH) {
+      const s = sH + 0.03, e = eH - 0.03;
+      const large = (e - s) > 12 ? 1 : 0;
+      const [x1, y1] = polar(rOut, s), [x2, y2] = polar(rOut, e);
+      const [x3, y3] = polar(rIn, e), [x4, y4] = polar(rIn, s);
+      return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${rOut} ${rOut} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L${x3.toFixed(2)} ${y3.toFixed(2)} A${rIn} ${rIn} 0 ${large} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+    }
+
+    function renderTicks() {
+      const layer = document.getElementById("ticks-layer");
+      layer.innerHTML = "";
+      for (let h = 0; h < 24; h++) {
+        const major = h % 3 === 0;
+        const [x1, y1] = polar(132, h);
+        const [x2, y2] = polar(major ? 140 : 136, h);
+        layer.appendChild(svgEl("line", {
+          x1: x1.toFixed(2), y1: y1.toFixed(2), x2: x2.toFixed(2), y2: y2.toFixed(2),
+          stroke: major ? "var(--text)" : "var(--muted)",
+          "stroke-width": major ? 1.5 : 1,
+          opacity: major ? 0.75 : 0.4
+        }));
+        if (major) {
+          const [lx, ly] = polar(154, h);
+          const t = svgEl("text", {
+            x: lx.toFixed(2), y: (ly + 4).toFixed(2), "text-anchor": "middle",
+            "font-size": 12, "font-weight": h % 6 === 0 ? 700 : 500,
+            fill: h % 6 === 0 ? "var(--text)" : "var(--muted)"
+          });
+          t.textContent = String(h).padStart(2, "0");
+          layer.appendChild(t);
+        }
+      }
+    }
+
+    let isSummer = isUSDSTNow();
+    let activeId = null;
+
+    function updateClockLive() {
+      const { hh, mm, ss, decH, krOpenDay, usOpenNow } = getTimeInfo();
+      document.getElementById("now-badge").textContent =
+        `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")} KST`;
+
+      const nowLayer = document.getElementById("now-layer");
+      nowLayer.innerHTML = "";
+      const [x1, y1] = polar(61, decH);
+      const [x2, y2] = polar(134, decH);
+      nowLayer.appendChild(svgEl("line", {
+        x1: x1.toFixed(2), y1: y1.toFixed(2), x2: x2.toFixed(2), y2: y2.toFixed(2),
+        stroke: "#ef4444", "stroke-width": 2, "stroke-dasharray": "3 2", "pointer-events": "none"
+      }));
+      nowLayer.appendChild(svgEl("circle", {
+        cx: x2.toFixed(2), cy: y2.toFixed(2), r: 3.5, fill: "#ef4444", "pointer-events": "none"
+      }));
+
+      const realSessions = getSessions(isUSDSTNow());
+      const openList = [];
+      realSessions.all.forEach(s => {
+        if (s.id === "us-brk") return;
+        const hit = (decH >= s.start && decH < s.end) || (decH + 24 >= s.start && decH + 24 < s.end);
+        if (!hit) return;
+        if (s.ring === "kr" && krOpenDay) openList.push(`국내 ${s.name.replace(/\s*\(.*\)/, "")}`);
+        if (s.ring === "us" && usOpenNow) openList.push(`미국 ${s.name.replace(/\s*\(.*\)/, "")}`);
+      });
+
+      const liveBar = document.getElementById("live-bar");
+      const liveText = document.getElementById("live-text");
+      if (openList.length) {
+        liveBar.classList.add("is-open");
+        liveText.innerHTML = `<strong>지금 거래 가능:</strong> ${openList.join(" · ")}`;
+      } else {
+        liveBar.classList.remove("is-open");
+        liveText.innerHTML = `<strong>현재 휴장 시간대</strong> (주말 또는 시스템 점검 구간)`;
+      }
+    }
+
+    function applyHighlight(sessions) {
+      const segs = document.querySelectorAll(".arc-seg");
+      const rows = document.querySelectorAll(".legend-row");
+      const cGroup = document.getElementById("c-group");
+      const cTitle = document.getElementById("c-title");
+      const cSub = document.getElementById("c-sub");
+      const detailBox = document.getElementById("detail-box");
+
+      if (!activeId) {
+        segs.forEach(s => s.classList.remove("active", "dimmed"));
+        rows.forEach(r => r.classList.remove("active"));
+        cGroup.textContent = "외: 미국 · 내: 국내";
+        cTitle.textContent = "24H KST";
+        cSub.textContent = isSummer ? "서머타임 (여름)" : "표준시 (겨울)";
+        detailBox.textContent = "시계 구간이나 항목을 누르거나 마우스를 올리면 세부 특징을 볼 수 있습니다.";
+        return;
+      }
+
+      const item = sessions.all.find(s => s.id === activeId);
+      if (!item) return;
+      segs.forEach(s => {
+        s.classList.toggle("active", s.dataset.id === activeId);
+        s.classList.toggle("dimmed", s.dataset.id !== activeId);
+      });
+      rows.forEach(r => r.classList.toggle("active", r.dataset.id === activeId));
+
+      cGroup.textContent = item.group;
+      cTitle.textContent = item.name.replace(/\s*\(.*\)/, "");
+      cSub.textContent = item.dur;
+      detailBox.innerHTML =
+        `<div><span class="detail-title">${item.group} · ${item.name}</span><span class="detail-time">${item.time}</span></div>` +
+        `<div>${item.note}</div>`;
+    }
+
+    function render() {
+      const sessions = getSessions(isSummer);
+      document.getElementById("btn-winter").classList.toggle("active", !isSummer);
+      document.getElementById("btn-summer").classList.toggle("active", isSummer);
+      document.getElementById("dst-period").textContent = isSummer ? "3월~11월" : "11월~3월";
+
+      const arcsLayer = document.getElementById("arcs-layer");
+      arcsLayer.innerHTML = "";
+      sessions.all.forEach(s => {
+        const p = svgEl("path", {
+          d: donutArc(s.ring === "us" ? US_OUT : KR_OUT, s.ring === "us" ? US_IN : KR_IN, s.start, s.end),
+          fill: s.color,
+          class: "arc-seg",
+          "data-id": s.id,
+          tabindex: "0",
+          role: "button",
+          "aria-label": `${s.group} ${s.name} ${s.time}`
+        });
+        p.addEventListener("mouseenter", () => { activeId = s.id; applyHighlight(sessions); });
+        p.addEventListener("focus", () => { activeId = s.id; applyHighlight(sessions); });
+        p.addEventListener("click", e => {
+          e.stopPropagation();
+          activeId = activeId === s.id ? null : s.id;
+          applyHighlight(sessions);
+        });
+        arcsLayer.appendChild(p);
+      });
+
+      const buildList = (id, items) => {
+        const box = document.getElementById(id);
+        box.innerHTML = "";
+        items.forEach(s => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "legend-row";
+          btn.dataset.id = s.id;
+          btn.innerHTML =
+            `<span class="legend-left"><span class="swatch" style="background:${s.color}"></span><span class="legend-name">${s.name}</span></span>` +
+            `<span class="legend-time">${s.time}</span>`;
+          btn.addEventListener("mouseenter", () => { activeId = s.id; applyHighlight(sessions); });
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            activeId = activeId === s.id ? null : s.id;
+            applyHighlight(sessions);
+          });
+          box.appendChild(btn);
+        });
+      };
+
+      buildList("legend-us", sessions.us);
+      buildList("legend-kr", sessions.kr);
+      applyHighlight(sessions);
+    }
+
+    document.getElementById("btn-winter").addEventListener("click", () => { isSummer = false; render(); });
+    document.getElementById("btn-summer").addEventListener("click", () => { isSummer = true; render(); });
+    document.getElementById("clock").addEventListener("click", () => { activeId = null; applyHighlight(getSessions(isSummer)); });
+
+    // Light / Dark theme toggle
+    const themeBtn = document.getElementById("btn-theme");
+    function currentIsDark() {
+      const attr = document.documentElement.getAttribute("data-theme");
+      if (attr) return attr === "dark";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    function syncThemeIcon() {
+      themeBtn.textContent = currentIsDark() ? "☀️" : "🌙";
+    }
+    themeBtn.addEventListener("click", () => {
+      document.documentElement.setAttribute("data-theme", currentIsDark() ? "light" : "dark");
+      syncThemeIcon();
+    });
+
+    syncThemeIcon();
+    renderTicks();
+    render();
+    updateClockLive();
+    setInterval(updateClockLive, 1000);
+  </script>
+</body>
+</html>
